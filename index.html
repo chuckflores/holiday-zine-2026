@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 Holiday Zine</title>
+<meta name="claude:search" content="A virtual flip-through version of a family holiday zine: eight pages of hand-made photo collage that turn like a real stapled booklet. Drag a page corner, swipe, tap a page or use the arrow buttons and keys to turn pages. A plain booklet viewer on a neutral grey background, like a digital flipbook or page-turn magazine reader.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e5e1,#1d1d1e);--ink:light-dark(#2a2927,#ecebe8);--soft:light-dark(#6b6964,#a3a19c);--chip:light-dark(rgba(0,0,0,.06),rgba(255,255,255,.08));--chip2:light-dark(rgba(0,0,0,.11),rgba(255,255,255,.14))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:clip}
+button{font:700 16px/1 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--chip2)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default;background:var(--chip)}
+#stage{flex:1 1 0;min-height:0;position:relative;display:grid;place-items:center;padding:20px max(16px,3vw) 10px}
+#fit{width:100%;transition:transform .5s ease}
+#fit.c0{transform:translateX(-25%)}
+#fit.c7{transform:translateX(25%)}
+#book:not(.stf__parent) .page{display:none}
+.page{background:#fff;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.16)}
+.page img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;-webkit-user-select:none}
+.page::after{content:"";position:absolute;top:0;bottom:0;width:7%;pointer-events:none}
+.page.--left::after{right:0;background:linear-gradient(to left,rgba(0,0,0,.2),rgba(0,0,0,.05) 35%,transparent)}
+.page.--right::after{left:0;background:linear-gradient(to right,rgba(0,0,0,.2),rgba(0,0,0,.05) 35%,transparent)}
+#load{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);margin:0;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:14px;white-space:nowrap}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px max(16px,4vw) 16px}
+.sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.nolib #stage{overflow:auto;place-items:start}
+body.nolib #book{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+body.nolib .page{display:block!important;aspect-ratio:5/7}
+@media(max-width:520px){.bar button span{display:none}.bar button{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){#fit{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="2026 Holiday Zine">
+  <div id="fit">
+    <div id="book">
+      <div class="page"><img src="pages/p1.jpg" alt="Cover: Happy Holidays 2026, hand-lettered over a mountaintop sunrise above the clouds, with family photos edged in embroidery thread" draggable="false"></div>
+      <div class="page"><img src="pages/p2.jpg" alt="Grandpa, left page: a collage of family photos with Grandpa over yellow, green and blue watercolour" draggable="false"></div>
+      <div class="page"><img src="pages/p3.jpg" alt="Grandpa, right page: more photos with Grandpa and a note reading Love you, Dad, forever in our hearts" draggable="false"></div>
+      <div class="page"><img src="pages/p4.jpg" alt="Nature, left page: a rocky coast, a big tree and park passport stamps, framed with coloured-in flowers" draggable="false"></div>
+      <div class="page"><img src="pages/p5.jpg" alt="Nature, right page: lakeside and forest-trail photos with passport stamps and coloured-in flowers" draggable="false"></div>
+      <div class="page"><img src="pages/p6.jpg" alt="Fun, left page: family cutouts over a blue painted background, with a race bib and a recording microphone" draggable="false"></div>
+      <div class="page"><img src="pages/p7.jpg" alt="Fun, right page: a cat, a toy-brick pirate, a balloon ride and family cutouts over a painted background" draggable="false"></div>
+      <div class="page"><img src="pages/p8.jpg" alt="Back cover: kids in costume firing proton-pack beams outside the Hook and Ladder 8 firehouse" draggable="false"></div>
+    </div>
+  </div>
+  <p id="load" aria-live="polite">Loading pages…</p>
+</main>
+<div class="bar">
+  <button type="button" id="prev" aria-label="Previous page">‹ <span>Previous</span></button>
+  <p id="where" class="sr" aria-live="polite">Cover</p>
+  <button type="button" id="next" aria-label="Next page"><span>Next</span> ›</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<script>
+{
+  const R = 5 / 7, $ = s => document.querySelector(s);
+  const NAME = ['Cover', 'Grandpa', 'Grandpa', 'Nature', 'Nature', 'Fun', 'Fun', 'Back cover'];
+  const stage = $('#stage'), fit = $('#fit'), book = $('#book'), where = $('#where'), prev = $('#prev'), next = $('#next'), load = $('#load');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pf = null;
+
+  // Fit the book inside the stage. Inner pages always open as two-page spreads, even on narrow screens.
+  function size() {
+    const cs = getComputedStyle(stage);
+    const w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const L = Math.min(w / 2, h * R);
+    fit.style.width = Math.max(100, Math.floor(2 * L)) + 'px';
+    if (pf) pf.update();
+  }
+
+  function show(i) {
+    i = Math.max(0, Math.min(7, i | 0));
+    let t;
+    if (i === 0) t = '<b>Cover</b> · tap the page or drag its corner';
+    else if (i === 7) t = '<b>Back cover</b>';
+    else { const a = i % 2 ? i : i - 1; t = `<b>${NAME[a]}</b> · pages ${a + 1}–${a + 2} of 8`; }
+    where.innerHTML = t;
+    prev.disabled = i === 0;
+    next.disabled = i === 7;
+    // A closed book (cover or back showing alone) sits in the middle instead of on one half of the spread.
+    fit.classList.toggle('c0', i === 0);
+    fit.classList.toggle('c7', i === 7);
+    window.claude?.hot?.snapshot?.(() => ({ p: pf ? pf.getCurrentPageIndex() : i }));
+  }
+
+  const after = () => setTimeout(() => pf && show(pf.getCurrentPageIndex()), 0);
+  function go(d) {
+    if (!pf) return;
+    if (reduce) { d > 0 ? pf.turnToNextPage() : pf.turnToPrevPage(); after(); }
+    else d > 0 ? pf.flipNext() : pf.flipPrev();
+  }
+
+  prev.addEventListener('click', () => go(-1));
+  next.addEventListener('click', () => go(1));
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+  });
+
+  // Real loading progress for the page images.
+  const imgs = [...book.querySelectorAll('img')];
+  const tick = () => {
+    const n = imgs.filter(i => i.complete).length;
+    load.textContent = `Loading pages… ${n} of ${imgs.length}`;
+    if (n === imgs.length) load.hidden = true;
+  };
+  imgs.forEach(i => { i.addEventListener('load', tick); i.addEventListener('error', tick); });
+  tick();
+
+  function start(d) {
+    size();
+    const first = Math.max(0, Math.min(7, (d && d.p) | 0));
+    if (!window.St) { document.body.classList.add('nolib'); where.textContent = 'The page-turn script did not load, so the pages are shown side by side.'; return; }
+    pf = new St.PageFlip(book, {
+      width: 1200, height: 1680, size: 'stretch',
+      minWidth: 50, maxWidth: 4000, minHeight: 50, maxHeight: 6000,
+      showCover: true, usePortrait: false, mobileScrollSupport: false,
+      maxShadowOpacity: 0.45, flippingTime: reduce ? 1 : 800, startPage: first
+    });
+    pf.loadFromHTML(book.querySelectorAll('.page'));
+    pf.on('flip', e => show(e.data));
+    // Slide to the open position as soon as a page starts turning; settle again once it lands.
+    pf.on('changeState', e => {
+      if (e.data === 'flipping') fit.classList.remove('c0', 'c7');
+      else if (e.data === 'read') show(pf.getCurrentPageIndex());
+    });
+    show(pf.getCurrentPageIndex());
+    const ro = new ResizeObserver(() => size());
+    ro.observe(stage);
+  }
+
+  const hot = window.claude?.hot;
+  hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
