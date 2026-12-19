@@ -15,6 +15,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
+html{touch-action:manipulation}
 body{height:100dvh;margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:clip}
 button{font:700 16px/1 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:hover{background:var(--chip2)}
@@ -44,6 +45,13 @@ body.nolib .page{display:block!important;aspect-ratio:5/7}
 @media(max-width:520px),(orientation:landscape) and (max-height:500px){.bar button{min-height:60px;min-width:72px;font-size:40px;line-height:1;padding:0 18px 6px}}
 /* Shown only while the spread is zoomed in. */
 .bar #reset{font-size:17px;padding:0 20px;min-width:0}
+/* First-visit hint above the Next arrow on phones; hidden after the first page turn. */
+#hint{display:none;position:fixed;z-index:6;margin:0;padding:8px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font:700 15px/1.2 Nunito,system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.25);transition:opacity .3s}
+#hint::after{content:"";position:absolute;top:100%;right:var(--tip,28px);border:8px solid transparent;border-top-color:var(--ink)}
+#hint.gone{opacity:0}
+@media(max-width:520px),(orientation:landscape) and (max-height:500px){#hint{display:block}}
+@media(prefers-reduced-motion:no-preference){#hint:not(.gone){animation:nudge 1.6s ease-in-out infinite}}
+@keyframes nudge{50%{translate:0 -4px}}
 @media(orientation:landscape) and (max-height:500px){.bar #reset{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.2);background:var(--bg)}}
 /* A phone on its side: put Previous and Next beside the book so the pages get the full height. */
 @media(orientation:landscape) and (max-height:500px){
@@ -82,6 +90,7 @@ body.nolib .page{display:block!important;aspect-ratio:5/7}
   <button type="button" id="reset" hidden>Reset zoom</button>
   <button type="button" id="next" aria-label="Next page"><span>Next</span> ›</button>
 </div>
+<p id="hint" aria-hidden="true">Tap to turn the page</p>
 <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <script>
 {
@@ -100,6 +109,7 @@ body.nolib .page{display:block!important;aspect-ratio:5/7}
     fit.style.width = Math.max(100, Math.floor(2 * L)) + 'px';
     if (pf) pf.update();
     resetZoom(false);
+    placeHint();
   }
 
   // Two-finger zoom for touch screens. The page-turn script blocks the browser's own pinch-zoom over the book,
@@ -137,13 +147,12 @@ body.nolib .page{display:block!important;aspect-ratio:5/7}
   const mine = e => { e.preventDefault(); e.stopPropagation(); };
   // Capture on window so these run before the page-turn script's own touch handlers.
   addEventListener('touchstart', e => {
-    if (!stage.contains(e.target)) return;
     if (e.touches.length >= 2) {
       cancelTurn(); mine(e);
       const o = origin(), m = mid(e.touches);
       pinch = { d: dist(e.touches), s: zs, lx: (m.x - o.x - zx) / zs, ly: (m.y - o.y - zy) / zs, o };
       drag = null;
-    } else if (zoomed()) {
+    } else if (zoomed() && stage.contains(e.target)) {
       mine(e);
       const t = e.touches[0], now = Date.now();
       if (now - lastTap < 300) { lastTap = 0; drag = null; resetZoom(true); return; }
@@ -178,7 +187,8 @@ body.nolib .page{display:block!important;aspect-ratio:5/7}
   addEventListener('touchend', end, { capture: true, passive: false });
   addEventListener('touchcancel', end, { capture: true, passive: false });
   // Safari's own pinch gesture over the book would zoom the whole page; keep it on the book instead.
-  stage.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('gesturechange', e => e.preventDefault());
 
   function show(i) {
     i = Math.max(0, Math.min(7, i | 0));
@@ -194,6 +204,20 @@ body.nolib .page{display:block!important;aspect-ratio:5/7}
     fit.classList.toggle('c7', i === 7);
     window.claude?.hot?.snapshot?.(() => ({ p: pf ? pf.getCurrentPageIndex() : i }));
   }
+
+  // Hint above the Next arrow until the reader turns a page.
+  const hint = $('#hint');
+  let hinted = false;
+  function placeHint() {
+    if (hinted || getComputedStyle(hint).display === 'none') return;
+    const b = next.getBoundingClientRect(), w = hint.offsetWidth, h = hint.offsetHeight;
+    const left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w + 28));
+    hint.style.left = left + 'px';
+    hint.style.top = (b.top - h - 12) + 'px';
+    hint.style.setProperty('--tip', Math.round(left + w - (b.left + b.width / 2) - 8) + 'px');
+  }
+  function dropHint() { if (hinted) return; hinted = true; hint.classList.add('gone'); setTimeout(() => hint.hidden = true, 400); }
+  addEventListener('resize', placeHint);
 
   const after = () => setTimeout(() => pf && show(pf.getCurrentPageIndex()), 0);
   function go(d) {
@@ -233,13 +257,14 @@ body.nolib .page{display:block!important;aspect-ratio:5/7}
       maxShadowOpacity: 0.45, flippingTime: reduce ? 1 : 800, startPage: first
     });
     pf.loadFromHTML(book.querySelectorAll('.page'));
-    pf.on('flip', e => show(e.data));
+    pf.on('flip', e => { show(e.data); if (e.data > 0) dropHint(); });
     // Slide to the open position as soon as a page starts turning; settle again once it lands.
     pf.on('changeState', e => {
       if (e.data === 'flipping') fit.classList.remove('c0', 'c7');
       else if (e.data === 'read') show(pf.getCurrentPageIndex());
     });
     show(pf.getCurrentPageIndex());
+    if (pf.getCurrentPageIndex() > 0) dropHint(); else requestAnimationFrame(placeHint);
     const ro = new ResizeObserver(() => size());
     ro.observe(stage);
   }
